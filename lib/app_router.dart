@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'auth/auth_repository.dart';
 import 'auth/pending_screen.dart';
 import 'auth/sign_in_screen.dart';
+import 'borrower/borrower_home.dart';
 import 'data/sync.dart';
 
 /// Picks the first screen from the sign-in gate.
@@ -28,7 +29,7 @@ class AppRouter extends ConsumerWidget {
                 title: 'Account deactivated',
                 message: 'Ask an admin if you think this is a mistake.',
               ),
-              Gate.borrower => const _Home(label: 'Borrower'),
+              Gate.borrower => const BorrowerHome(),
               Gate.admin => const _Home(label: 'Admin'),
             };
           },
@@ -36,7 +37,7 @@ class AppRouter extends ConsumerWidget {
   }
 }
 
-// shortcut: placeholder homes until the borrower (Task 7) and admin (Tasks 8-10) screens exist.
+// shortcut: placeholder admin home until the admin screens (Tasks 8-10) exist.
 class _Home extends ConsumerWidget {
   const _Home({required this.label});
 

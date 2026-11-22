@@ -71,6 +71,7 @@ class Outbox extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+/// A borrow with its items (open, or closed in watchAllBorrows).
 class OpenBorrow {
   OpenBorrow(this.borrow, this.items);
   final Borrow borrow;
@@ -95,14 +96,21 @@ class LocalDb extends _$LocalDb {
 
   /// Out = unreturned item on an open local borrow, or listed by the server's RPC.
   Stream<Set<String>> watchOutItemIds() => customSelect(
-        '$_outSql union select equipment_id from out_cache',
-        readsFrom: {borrowItems, borrows, outCache},
-      ).watch().map((rows) => rows.map((r) => r.read<String>('id')).toSet());
+    '$_outSql union select equipment_id from out_cache',
+    readsFrom: {borrowItems, borrows, outCache},
+  ).watch().map((rows) => rows.map((r) => r.read<String>('id')).toSet());
 
-  Stream<List<OpenBorrow>> watchOpenBorrows() {
+  /// Open borrows, oldest first (overdue ones on top).
+  Stream<List<OpenBorrow>> watchOpenBorrows() =>
+      _watchBorrows(borrows.status.equals('open'), OrderingMode.asc);
+
+  /// Every borrow this phone knows, newest first (a borrower only gets their own).
+  Stream<List<OpenBorrow>> watchAllBorrows() => _watchBorrows(null, OrderingMode.desc);
+
+  Stream<List<OpenBorrow>> _watchBorrows(Expression<bool>? filter, OrderingMode order) {
     final q = select(borrows).join([innerJoin(borrowItems, borrowItems.borrowId.equalsExp(borrows.id))])
-      ..where(borrows.status.equals('open'))
-      ..orderBy([OrderingTerm.asc(borrows.handedOverAt)]);
+      ..orderBy([OrderingTerm(expression: borrows.handedOverAt, mode: order)]);
+    if (filter != null) q.where(filter);
     return q.watch().map((rows) {
       final byId = <String, OpenBorrow>{};
       for (final r in rows) {
@@ -115,14 +123,14 @@ class LocalDb extends _$LocalDb {
 
   /// Saves a handover. Same borrow ID again is a no-op (the QR was scanned twice).
   Future<void> putBorrow(Borrow b, List<String> itemIds) => transaction(() async {
-        await into(borrows).insert(b, mode: InsertMode.insertOrIgnore);
-        for (final id in itemIds) {
-          await into(borrowItems).insert(
-            BorrowItemsCompanion.insert(borrowId: b.id, equipmentId: id),
-            mode: InsertMode.insertOrIgnore,
-          );
-        }
-      });
+    await into(borrows).insert(b, mode: InsertMode.insertOrIgnore);
+    for (final id in itemIds) {
+      await into(borrowItems).insert(
+        BorrowItemsCompanion.insert(borrowId: b.id, equipmentId: id),
+        mode: InsertMode.insertOrIgnore,
+      );
+    }
+  });
 
   /// Marks one item back; closes the borrow when nothing is left out.
   Future<void> returnItem({
@@ -132,24 +140,26 @@ class LocalDb extends _$LocalDb {
     required String by,
     required String condition,
     String? note,
-  }) =>
-      transaction(() async {
-        await (update(borrowItems)
-              ..where((t) => t.borrowId.equals(borrowId) & t.equipmentId.equals(equipmentId)))
-            .write(BorrowItemsCompanion(
-          returnedAt: Value(at),
-          returnedTo: Value(by),
-          condition: Value(condition),
-          note: Value(note),
-        ));
-        final stillOut = await (select(borrowItems)
-              ..where((t) => t.borrowId.equals(borrowId) & t.returnedAt.isNull()))
-            .get();
-        if (stillOut.isEmpty) {
-          await (update(borrows)..where((t) => t.id.equals(borrowId)))
-              .write(const BorrowsCompanion(status: Value('closed')));
-        }
-      });
+  }) => transaction(() async {
+    await (update(
+      borrowItems,
+    )..where((t) => t.borrowId.equals(borrowId) & t.equipmentId.equals(equipmentId))).write(
+      BorrowItemsCompanion(
+        returnedAt: Value(at),
+        returnedTo: Value(by),
+        condition: Value(condition),
+        note: Value(note),
+      ),
+    );
+    final stillOut = await (select(
+      borrowItems,
+    )..where((t) => t.borrowId.equals(borrowId) & t.returnedAt.isNull())).get();
+    if (stillOut.isEmpty) {
+      await (update(
+        borrows,
+      )..where((t) => t.id.equals(borrowId))).write(const BorrowsCompanion(status: Value('closed')));
+    }
+  });
 
   /// Upserts server rows by ID. Borrows still waiting in the outbox keep their
   /// local version, so an unsent return isn't undone by an older server copy.
@@ -159,26 +169,31 @@ class LocalDb extends _$LocalDb {
     required List<Map<String, dynamic>> borrowItems,
     required List<Map<String, dynamic>> profiles,
     required List<String> outIds,
-  }) =>
-      transaction(() async {
-        final pending = (await select(outbox).get()).map((e) => e.borrowId).toSet();
-        await batch((b) {
-          b.insertAllOnConflictUpdate(this.equipment, equipment.map(EquipmentRow.fromJson));
-          b.insertAllOnConflictUpdate(this.profiles, profiles.map(ProfileRow.fromJson));
-          b.insertAllOnConflictUpdate(
-              this.borrows, borrows.map(Borrow.fromJson).where((x) => !pending.contains(x.id)));
-          b.insertAllOnConflictUpdate(this.borrowItems,
-              borrowItems.map(BorrowItem.fromJson).where((x) => !pending.contains(x.borrowId)));
-        });
-        // Keep only the out items this phone can't explain from its own rows; otherwise a
-        // local return would stay "out" through the cache until the next pull.
-        final localOut = (await customSelect(_outSql).get()).map((r) => r.read<String>('id')).toSet();
-        await delete(outCache).go();
-        await batch((b) => b.insertAll(outCache, [
-              for (final id in outIds)
-                if (!localOut.contains(id)) OutCacheCompanion.insert(equipmentId: id),
-            ]));
-      });
+  }) => transaction(() async {
+    final pending = (await select(outbox).get()).map((e) => e.borrowId).toSet();
+    await batch((b) {
+      b.insertAllOnConflictUpdate(this.equipment, equipment.map(EquipmentRow.fromJson));
+      b.insertAllOnConflictUpdate(this.profiles, profiles.map(ProfileRow.fromJson));
+      b.insertAllOnConflictUpdate(
+        this.borrows,
+        borrows.map(Borrow.fromJson).where((x) => !pending.contains(x.id)),
+      );
+      b.insertAllOnConflictUpdate(
+        this.borrowItems,
+        borrowItems.map(BorrowItem.fromJson).where((x) => !pending.contains(x.borrowId)),
+      );
+    });
+    // Keep only the out items this phone can't explain from its own rows; otherwise a
+    // local return would stay "out" through the cache until the next pull.
+    final localOut = (await customSelect(_outSql).get()).map((r) => r.read<String>('id')).toSet();
+    await delete(outCache).go();
+    await batch(
+      (b) => b.insertAll(outCache, [
+        for (final id in outIds)
+          if (!localOut.contains(id)) OutCacheCompanion.insert(equipmentId: id),
+      ]),
+    );
+  });
 }
 
 final localDbProvider = Provider<LocalDb>((ref) {
@@ -186,3 +201,8 @@ final localDbProvider = Provider<LocalDb>((ref) {
   ref.onDispose(db.close);
   return db;
 });
+
+final equipmentProvider = StreamProvider((ref) => ref.watch(localDbProvider).watchEquipment());
+final outItemIdsProvider = StreamProvider((ref) => ref.watch(localDbProvider).watchOutItemIds());
+final openBorrowsProvider = StreamProvider((ref) => ref.watch(localDbProvider).watchOpenBorrows());
+final allBorrowsProvider = StreamProvider((ref) => ref.watch(localDbProvider).watchAllBorrows());
