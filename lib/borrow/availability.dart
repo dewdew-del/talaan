@@ -5,5 +5,4 @@ const overdueAfter = Duration(hours: 24);
 Set<String> itemsAlreadyOut(List<String> itemIds, Set<String> outIds) =>
     itemIds.where(outIds.contains).toSet();
 
-bool isOverdue(DateTime handedOverAt, DateTime now) =>
-    now.difference(handedOverAt) > overdueAfter;
+bool isOverdue(DateTime handedOverAt, DateTime now) => now.difference(handedOverAt) > overdueAfter;

@@ -3,17 +3,17 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:talaan/auth/auth_repository.dart';
 
 Session _session(String email) => Session(
-      accessToken: 'token',
-      tokenType: 'bearer',
-      user: User(
-        id: 'u1',
-        appMetadata: const {},
-        userMetadata: const {},
-        aud: 'authenticated',
-        createdAt: '2026-11-22T00:00:00Z',
-        email: email,
-      ),
-    );
+  accessToken: 'token',
+  tokenType: 'bearer',
+  user: User(
+    id: 'u1',
+    appMetadata: const {},
+    userMetadata: const {},
+    aud: 'authenticated',
+    createdAt: '2026-11-22T00:00:00Z',
+    email: email,
+  ),
+);
 
 Profile _profile({String role = 'borrower', String status = 'approved'}) =>
     Profile(id: 'u1', email: 'a@bisu.edu.ph', role: role, status: status);
@@ -44,7 +44,9 @@ void main() {
   });
 
   test('a deactivated admin is deactivated', () {
-    expect(gateFor(_session('a@bisu.edu.ph'), _profile(role: 'admin', status: 'deactivated')),
-        Gate.deactivated);
+    expect(
+      gateFor(_session('a@bisu.edu.ph'), _profile(role: 'admin', status: 'deactivated')),
+      Gate.deactivated,
+    );
   });
 }

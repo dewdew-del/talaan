@@ -11,9 +11,9 @@ class TalaanLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: 'Talaan logo',
-        child: CustomPaint(size: Size.square(size), painter: _LogoPainter()),
-      );
+    label: 'Talaan logo',
+    child: CustomPaint(size: Size.square(size), painter: _LogoPainter()),
+  );
 }
 
 class _LogoPainter extends CustomPainter {

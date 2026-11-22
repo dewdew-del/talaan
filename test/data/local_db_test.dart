@@ -5,25 +5,25 @@ import 'package:talaan/data/local_db.dart';
 final _t = DateTime.utc(2026, 11, 22, 8);
 
 Borrow _borrow(String id) => Borrow(
-      id: id,
-      borrowerId: 'ana',
-      title: 'Intramurals Day 2',
-      requestedAt: _t,
-      handedOverAt: _t,
-      handedOverBy: 'joy',
-      status: 'open',
-    );
+  id: id,
+  borrowerId: 'ana',
+  title: 'Intramurals Day 2',
+  requestedAt: _t,
+  handedOverAt: _t,
+  handedOverBy: 'joy',
+  status: 'open',
+);
 
 Map<String, dynamic> _remoteBorrow(String id) => {
-      'id': id,
-      'borrower_id': 'ana',
-      'title': 'Remote title',
-      'requested_at': '2026-11-22T08:00:00+00:00',
-      'handed_over_at': '2026-11-22T08:01:00+00:00',
-      'handed_over_by': 'joy',
-      'photo_path': null,
-      'status': 'open',
-    };
+  'id': id,
+  'borrower_id': 'ana',
+  'title': 'Remote title',
+  'requested_at': '2026-11-22T08:00:00+00:00',
+  'handed_over_at': '2026-11-22T08:01:00+00:00',
+  'handed_over_by': 'joy',
+  'photo_path': null,
+  'status': 'open',
+};
 
 void main() {
   late LocalDb db;
@@ -52,7 +52,13 @@ void main() {
     await db.putBorrow(_borrow('b1'), ['cam', 'lens']);
     await db.returnItem(borrowId: 'b1', equipmentId: 'cam', at: _t, by: 'joy', condition: 'ok');
     await db.returnItem(
-        borrowId: 'b1', equipmentId: 'lens', at: _t, by: 'joy', condition: 'damaged', note: 'scratch');
+      borrowId: 'b1',
+      equipmentId: 'lens',
+      at: _t,
+      by: 'joy',
+      condition: 'damaged',
+      note: 'scratch',
+    );
     expect(await db.watchOpenBorrows().first, isEmpty);
     expect(await db.watchOutItemIds().first, isEmpty);
     final b = await (db.select(db.borrows)..where((t) => t.id.equals('b1'))).getSingle();
@@ -94,8 +100,13 @@ void main() {
   });
 
   test('pull upserts equipment by ID', () async {
-    Map<String, dynamic> cam(String status) =>
-        {'id': 'cam', 'name': 'Canon 80D', 'category': 'Camera', 'photo_path': null, 'status': status};
+    Map<String, dynamic> cam(String status) => {
+      'id': 'cam',
+      'name': 'Canon 80D',
+      'category': 'Camera',
+      'photo_path': null,
+      'status': status,
+    };
     await db.applyPull(equipment: [cam('available')], borrows: [], borrowItems: [], profiles: [], outIds: []);
     await db.applyPull(equipment: [cam('repair')], borrows: [], borrowItems: [], profiles: [], outIds: []);
     final rows = await db.watchEquipment().first;

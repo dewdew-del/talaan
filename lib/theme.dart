@@ -30,8 +30,9 @@ ThemeData talaanTheme() {
   );
   final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(6));
   return base.copyWith(
-    textTheme: GoogleFonts.dmSansTextTheme(base.textTheme)
-        .apply(bodyColor: TalaanColors.text, displayColor: TalaanColors.text),
+    textTheme: GoogleFonts.dmSansTextTheme(
+      base.textTheme,
+    ).apply(bodyColor: TalaanColors.text, displayColor: TalaanColors.text),
     appBarTheme: const AppBarTheme(
       backgroundColor: TalaanColors.ground,
       foregroundColor: TalaanColors.text,

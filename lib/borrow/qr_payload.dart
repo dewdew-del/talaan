@@ -24,14 +24,18 @@ class QrExpired implements Exception {}
 class QrInvalid implements Exception {}
 
 /// Compact JSON with a version field, base64url so it is plain QR text.
-String encodeRequest(BorrowRequest r) => base64Url.encode(utf8.encode(jsonEncode({
+String encodeRequest(BorrowRequest r) => base64Url.encode(
+  utf8.encode(
+    jsonEncode({
       'v': 1,
       'i': r.id,
       'b': r.borrowerId,
       't': r.title,
       'e': r.itemIds,
       'c': r.createdAt.toUtc().millisecondsSinceEpoch,
-    })));
+    }),
+  ),
+);
 
 final _uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
 
@@ -41,8 +45,8 @@ final _uuid = RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 BorrowRequest decodeRequest(String raw, {required DateTime now}) {
   final BorrowRequest r;
   try {
-    final m = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(raw.trim()))))
-        as Map<String, dynamic>;
+    final m =
+        jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(raw.trim())))) as Map<String, dynamic>;
     if (m['v'] != 1) throw QrInvalid();
     r = BorrowRequest(
       id: m['i'] as String,

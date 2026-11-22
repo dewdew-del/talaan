@@ -7,8 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Web OAuth client ID (public, not a secret). Google signs the ID token for it,
 /// and Supabase checks the token against the same ID.
-const googleWebClientId =
-    '5639497006-3mndnmq18hugh2mtto1iq5aco8krkiae.apps.googleusercontent.com';
+const googleWebClientId = '5639497006-3mndnmq18hugh2mtto1iq5aco8krkiae.apps.googleusercontent.com';
 const bisuDomain = 'bisu.edu.ph';
 
 enum Gate { signedOut, wrongDomain, pending, borrower, admin, deactivated }
@@ -31,13 +30,13 @@ class Profile {
   final String status; // pending | approved | deactivated
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
-        id: j['id'] as String,
-        email: j['email'] as String,
-        fullName: j['full_name'] as String?,
-        avatarPath: j['avatar_path'] as String?,
-        role: j['role'] as String,
-        status: j['status'] as String,
-      );
+    id: j['id'] as String,
+    email: j['email'] as String,
+    fullName: j['full_name'] as String?,
+    avatarPath: j['avatar_path'] as String?,
+    role: j['role'] as String,
+    status: j['status'] as String,
+  );
 }
 
 /// Which part of the app this person may see.
@@ -62,9 +61,9 @@ class AuthRepository {
   Profile? profile;
 
   Stream<Gate> watchGate() => _client.auth.onAuthStateChange.asyncMap((e) async {
-        profile = await _loadProfile(e.session);
-        return gateFor(e.session, profile);
-      });
+    profile = await _loadProfile(e.session);
+    return gateFor(e.session, profile);
+  });
 
   /// Fetches the profile online and caches it, so the app still opens offline.
   Future<Profile?> _loadProfile(Session? s) async {

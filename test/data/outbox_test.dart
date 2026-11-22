@@ -42,14 +42,14 @@ class FakeRemote implements RemoteApi {
 final _t = DateTime.utc(2026, 11, 22, 8);
 
 Borrow _borrow(String id) => Borrow(
-      id: id,
-      borrowerId: 'ana',
-      title: 'Intramurals Day 2',
-      requestedAt: _t,
-      handedOverAt: _t,
-      handedOverBy: 'joy',
-      status: 'open',
-    );
+  id: id,
+  borrowerId: 'ana',
+  title: 'Intramurals Day 2',
+  requestedAt: _t,
+  handedOverAt: _t,
+  handedOverBy: 'joy',
+  status: 'open',
+);
 
 void main() {
   late LocalDb db;

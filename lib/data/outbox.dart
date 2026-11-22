@@ -54,8 +54,13 @@ Future<Directory> _defaultPhotoDir() async =>
 /// Saves a handover locally and queues it. The photo is copied to [photoDir]
 /// (app documents by default) because the camera's temp file may be deleted
 /// before the phone is back online. A borrow that already exists is left alone.
-Future<void> enqueueBorrow(LocalDb db, Borrow b, List<String> itemIds, File photo,
-    {Directory? photoDir}) async {
+Future<void> enqueueBorrow(
+  LocalDb db,
+  Borrow b,
+  List<String> itemIds,
+  File photo, {
+  Directory? photoDir,
+}) async {
   final known = await (db.select(db.borrows)..where((t) => t.id.equals(b.id))).getSingleOrNull();
   if (known != null) return; // the QR was scanned twice
   final dir = photoDir ?? await _defaultPhotoDir();
@@ -64,42 +69,63 @@ Future<void> enqueueBorrow(LocalDb db, Borrow b, List<String> itemIds, File phot
   final borrow = b.copyWith(photoPath: Value('${b.id}.jpg'));
   await db.transaction(() async {
     await db.putBorrow(borrow, itemIds);
-    await db.into(db.outbox).insert(OutboxCompanion.insert(
-          kind: 'borrow',
-          borrowId: b.id,
-          payload: jsonEncode({
-            'borrow': {
-              'id': borrow.id,
-              'borrower_id': borrow.borrowerId,
-              'title': borrow.title,
-              'requested_at': _utc(borrow.requestedAt),
-              'handed_over_at': _utc(borrow.handedOverAt),
-              'handed_over_by': borrow.handedOverBy,
-              'photo_path': borrow.photoPath,
-              'status': 'open',
-            },
-            'items': itemIds,
-            'photo': kept.path,
-          }),
-        ));
+    await db
+        .into(db.outbox)
+        .insert(
+          OutboxCompanion.insert(
+            kind: 'borrow',
+            borrowId: b.id,
+            payload: jsonEncode({
+              'borrow': {
+                'id': borrow.id,
+                'borrower_id': borrow.borrowerId,
+                'title': borrow.title,
+                'requested_at': _utc(borrow.requestedAt),
+                'handed_over_at': _utc(borrow.handedOverAt),
+                'handed_over_by': borrow.handedOverBy,
+                'photo_path': borrow.photoPath,
+                'status': 'open',
+              },
+              'items': itemIds,
+              'photo': kept.path,
+            }),
+          ),
+        );
   });
 }
 
 /// Marks one item returned locally and queues the change.
-Future<void> enqueueReturn(LocalDb db, String borrowId, String equipmentId, Condition c, String? note,
-    {required String by, DateTime? at}) async {
+Future<void> enqueueReturn(
+  LocalDb db,
+  String borrowId,
+  String equipmentId,
+  Condition c,
+  String? note, {
+  required String by,
+  DateTime? at,
+}) async {
   final when = at ?? DateTime.now();
   await db.transaction(() async {
     await db.returnItem(
-        borrowId: borrowId, equipmentId: equipmentId, at: when, by: by, condition: c.db, note: note);
-    await db.into(db.outbox).insert(OutboxCompanion.insert(
-          kind: 'return',
-          borrowId: borrowId,
-          payload: jsonEncode({
-            'equipment_id': equipmentId,
-            'changes': {'returned_at': _utc(when), 'returned_to': by, 'condition': c.db, 'note': note},
-          }),
-        ));
+      borrowId: borrowId,
+      equipmentId: equipmentId,
+      at: when,
+      by: by,
+      condition: c.db,
+      note: note,
+    );
+    await db
+        .into(db.outbox)
+        .insert(
+          OutboxCompanion.insert(
+            kind: 'return',
+            borrowId: borrowId,
+            payload: jsonEncode({
+              'equipment_id': equipmentId,
+              'changes': {'returned_at': _utc(when), 'returned_to': by, 'condition': c.db, 'note': note},
+            }),
+          ),
+        );
   });
 }
 
@@ -127,7 +153,10 @@ Future<bool> _push(LocalDb db, RemoteApi api) async {
         if (photo.existsSync()) await photo.delete();
       } else {
         await api.updateBorrowItem(
-            e.borrowId, p['equipment_id'] as String, p['changes'] as Map<String, dynamic>);
+          e.borrowId,
+          p['equipment_id'] as String,
+          p['changes'] as Map<String, dynamic>,
+        );
         await (db.delete(db.outbox)..where((t) => t.id.equals(e.id))).go();
       }
     } catch (err) {

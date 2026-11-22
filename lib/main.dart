@@ -14,7 +14,9 @@ const _supabaseKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (_supabaseUrl.isEmpty || _supabaseKey.isEmpty) {
-    throw StateError('Missing SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY. Run with --dart-define-from-file=env.json');
+    throw StateError(
+      'Missing SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY. Run with --dart-define-from-file=env.json',
+    );
   }
   // Supabase keeps the session on the phone, so the app opens offline after the first sign-in.
   await Supabase.initialize(url: _supabaseUrl, publishableKey: _supabaseKey);
@@ -27,10 +29,6 @@ class TalaanApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Talaan',
-      theme: talaanTheme(),
-      home: const AppRouter(),
-    );
+    return MaterialApp(title: 'Talaan', theme: talaanTheme(), home: const AppRouter());
   }
 }

@@ -53,12 +53,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   children: [
                     const TalaanLogo(),
                     const SizedBox(height: 24),
-                    Text('Welcome to Talaan',
-                        style: text.headlineMedium
-                            ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.8)),
+                    Text(
+                      'Welcome to Talaan',
+                      style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.8),
+                    ),
                     const SizedBox(height: 8),
-                    Text("Borrow and track the publication's equipment.",
-                        style: text.bodyLarge?.copyWith(color: TalaanColors.muted, height: 1.5)),
+                    Text(
+                      "Borrow and track the publication's equipment.",
+                      style: text.bodyLarge?.copyWith(color: TalaanColors.muted, height: 1.5),
+                    ),
                   ],
                 ),
               ),
@@ -67,8 +70,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 child: _busy
                     ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Continue with Google',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    : const Text(
+                        'Continue with Google',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      ),
               ),
               const SizedBox(height: 16),
               Text(

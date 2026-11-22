@@ -27,8 +27,10 @@ void main() {
 
   test('expired 10m + 1s after it was made', () {
     final raw = encodeRequest(_req());
-    expect(() => decodeRequest(raw, now: _t.add(qrLifetime + const Duration(seconds: 1))),
-        throwsA(isA<QrExpired>()));
+    expect(
+      () => decodeRequest(raw, now: _t.add(qrLifetime + const Duration(seconds: 1))),
+      throwsA(isA<QrExpired>()),
+    );
   });
 
   test('still valid at 9m59s', () {
@@ -38,8 +40,10 @@ void main() {
 
   test('a QR dated far in the future (clock set ahead) counts as expired', () {
     final raw = encodeRequest(_req());
-    expect(() => decodeRequest(raw, now: _t.subtract(const Duration(minutes: 11))),
-        throwsA(isA<QrExpired>()));
+    expect(
+      () => decodeRequest(raw, now: _t.subtract(const Duration(minutes: 11))),
+      throwsA(isA<QrExpired>()),
+    );
   });
 
   test('garbage is invalid', () {
@@ -53,10 +57,8 @@ void main() {
 
   test('blank title, duplicate items, or non-UUID ids are invalid', () {
     expect(() => decodeRequest(encodeRequest(_req(title: '  ')), now: _t), throwsA(isA<QrInvalid>()));
-    expect(() => decodeRequest(encodeRequest(_req(items: [_a, _a])), now: _t),
-        throwsA(isA<QrInvalid>()));
-    expect(() => decodeRequest(encodeRequest(_req(items: ['canon'])), now: _t),
-        throwsA(isA<QrInvalid>()));
+    expect(() => decodeRequest(encodeRequest(_req(items: [_a, _a])), now: _t), throwsA(isA<QrInvalid>()));
+    expect(() => decodeRequest(encodeRequest(_req(items: ['canon'])), now: _t), throwsA(isA<QrInvalid>()));
   });
 
   test('an unknown version is invalid', () {
