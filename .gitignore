@@ -46,3 +46,6 @@ app.*.map.json
 
 .superpowers/
 .taste-skill/
+
+# Supabase keys for --dart-define-from-file (never commit)
+env.json
