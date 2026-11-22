@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talaan/data/local_db.dart';
+import 'package:talaan/data/sync_pull.dart';
 
 final _t = DateTime.utc(2026, 11, 22, 8);
 
@@ -26,6 +27,7 @@ Map<String, dynamic> _remoteBorrow(String id) => {
 };
 
 void main() {
+  signOutTests();
   late LocalDb db;
   setUp(() => db = LocalDb(NativeDatabase.memory()));
   tearDown(() => db.close());
@@ -114,5 +116,43 @@ void main() {
     expect(rows.single.name, 'Canon 80D');
     expect(rows.single.category, 'Camera');
     expect(await db.select(db.outbox).get(), isEmpty, reason: 'pull never touches the outbox');
+  });
+}
+
+void signOutTests() {
+  test('clearing on sign-out drops synced rows but keeps unsent outbox entries', () async {
+    final db = LocalDb(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db.applyPull(
+      equipment: [
+        {'id': 'cam', 'name': 'Canon 80D', 'status': 'available'},
+      ],
+      borrows: [_remoteBorrow('b1')],
+      borrowItems: [
+        {'borrow_id': 'b1', 'equipment_id': 'cam'},
+      ],
+      profiles: [
+        {'id': 'ana', 'email': 'ana@bisu.edu.ph', 'role': 'borrower', 'status': 'approved'},
+      ],
+      outIds: ['tripod'],
+    );
+    await db.into(db.outbox).insert(OutboxCompanion.insert(kind: 'borrow', borrowId: 'b2', payload: '{}'));
+    await db.clearUserData();
+    expect(await db.watchAllBorrows().first, isEmpty);
+    expect(await db.watchEquipment().first, isEmpty);
+    expect(await db.watchProfiles().first, isEmpty);
+    expect(await db.watchOutItemIds().first, isEmpty);
+    expect(await db.select(db.outbox).get(), hasLength(1));
+  });
+
+  test('RPC out IDs are read whether PostgREST sends bare values or objects', () {
+    expect(outIdsFrom(['a', 'b']), ['a', 'b']);
+    expect(
+      outIdsFrom([
+        {'out_equipment_ids': 'a'},
+      ]),
+      ['a'],
+    );
+    expect(outIdsFrom(null), isEmpty);
   });
 }

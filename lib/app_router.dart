@@ -6,6 +6,7 @@ import 'auth/auth_repository.dart';
 import 'auth/pending_screen.dart';
 import 'auth/sign_in_screen.dart';
 import 'borrower/borrower_home.dart';
+import 'data/local_db.dart';
 import 'data/sync.dart';
 
 /// Picks the first screen from the sign-in gate.
@@ -14,6 +15,12 @@ class AppRouter extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Signed out: forget that user's synced rows so the next person sees only their own.
+    ref.listen(gateProvider, (prev, next) {
+      if (next.value == Gate.signedOut && prev?.value != Gate.signedOut) {
+        ref.read(localDbProvider).clearUserData();
+      }
+    });
     return ref
         .watch(gateProvider)
         .when(

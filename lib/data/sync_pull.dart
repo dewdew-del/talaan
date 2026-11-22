@@ -12,7 +12,7 @@ Future<void> pullAll(SupabaseClient c, LocalDb db) async {
     _all(c, 'borrow_items'),
     _all(c, 'profiles'),
   ]);
-  final outIds = (await c.rpc('out_equipment_ids') as List).map((e) => e.toString()).toList();
+  final outIds = outIdsFrom(await c.rpc('out_equipment_ids'));
   await db.applyPull(
     equipment: results[0],
     borrows: results[1],
@@ -32,3 +32,8 @@ Future<List<Map<String, dynamic>>> _all(SupabaseClient c, String table) async {
     if (batch.length < page) return rows;
   }
 }
+
+/// A `setof uuid` RPC may come back as bare values or as one-key objects; accept both.
+List<String> outIdsFrom(Object? result) => [
+  for (final e in (result as List?) ?? const []) (e is Map ? e.values.first : e).toString(),
+];

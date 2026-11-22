@@ -19,6 +19,7 @@ Profile _profile({String role = 'borrower', String status = 'approved'}) =>
     Profile(id: 'u1', email: 'a@bisu.edu.ph', role: role, status: status);
 
 void main() {
+  replayTests();
   test('no session is signed out', () {
     expect(gateFor(null, null), Gate.signedOut);
   });
@@ -48,5 +49,23 @@ void main() {
       gateFor(_session('a@bisu.edu.ph'), _profile(role: 'admin', status: 'deactivated')),
       Gate.deactivated,
     );
+  });
+}
+
+// onAuthStateChange is a ReplaySubject: a new listener (e.g. after "Check again") gets
+// every past event, including an old signedOut. Each must be judged by the current session.
+void replayTests() {
+  test('replayed old auth events are judged with the current session', () async {
+    final gates = await gateStream(
+      Stream.fromIterable(['initialSession', 'signedOut', 'signedIn']),
+      () => _session('a@bisu.edu.ph'),
+      (_) async => _profile(role: 'admin'),
+    ).toList();
+    expect(gates, [Gate.admin, Gate.admin, Gate.admin]);
+  });
+
+  test('no current session means signed out, whatever the event', () async {
+    final gates = await gateStream(Stream.value('tokenRefreshed'), () => null, (_) async => null).toList();
+    expect(gates, [Gate.signedOut]);
   });
 }

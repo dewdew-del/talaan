@@ -166,6 +166,15 @@ class LocalDb extends _$LocalDb {
 
   /// Upserts server rows by ID. Borrows still waiting in the outbox keep their
   /// local version, so an unsent return isn't undone by an older server copy.
+  /// On sign-out: forget everything synced for that user, so the next person on this
+  /// phone sees only their own rows. Unsent outbox entries stay and upload when their
+  /// admin signs in again.
+  Future<void> clearUserData() => transaction(() async {
+    for (final TableInfo t in [borrowItems, borrows, equipment, profiles, outCache]) {
+      await delete(t).go();
+    }
+  });
+
   Future<void> applyPull({
     required List<Map<String, dynamic>> equipment,
     required List<Map<String, dynamic>> borrows,

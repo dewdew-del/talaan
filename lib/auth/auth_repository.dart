@@ -48,6 +48,18 @@ Gate gateFor(Session? s, Profile? p) {
   return p.role == 'admin' ? Gate.admin : Gate.borrower;
 }
 
+/// Re-checks the gate on every auth event, always from the *current* session.
+/// onAuthStateChange replays every past event to a new listener (it is a ReplaySubject),
+/// so an old signedOut must not flash the sign-in screen or clear the profile.
+Stream<Gate> gateStream(
+  Stream<Object?> events,
+  Session? Function() currentSession,
+  Future<Profile?> Function(Session?) loadProfile,
+) => events.asyncMap((_) async {
+  final s = currentSession();
+  return gateFor(s, await loadProfile(s));
+});
+
 /// Thrown when the server refuses the account (the BISU-only trigger).
 class WrongDomain implements Exception {}
 
@@ -60,10 +72,11 @@ class AuthRepository {
   /// The profile behind the latest gate. Set before the gate turns borrower/admin.
   Profile? profile;
 
-  Stream<Gate> watchGate() => _client.auth.onAuthStateChange.asyncMap((e) async {
-    profile = await _loadProfile(e.session);
-    return gateFor(e.session, profile);
-  });
+  Stream<Gate> watchGate() => gateStream(
+    _client.auth.onAuthStateChange,
+    () => _client.auth.currentSession,
+    (s) async => profile = await _loadProfile(s),
+  );
 
   /// Fetches the profile online and caches it, so the app still opens offline.
   Future<Profile?> _loadProfile(Session? s) async {
