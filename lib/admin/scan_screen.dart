@@ -85,3 +85,15 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     ),
   );
 }
+
+/// Opens the scanner; used by the On loan tab.
+class ScanButton extends StatelessWidget {
+  const ScanButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => FilledButton.icon(
+    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ScanScreen())),
+    icon: const Icon(Icons.qr_code_scanner, size: 18),
+    label: const Text('Scan QR'),
+  );
+}

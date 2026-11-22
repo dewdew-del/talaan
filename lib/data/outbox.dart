@@ -51,6 +51,12 @@ String _utc(DateTime t) => t.toUtc().toIso8601String();
 Future<Directory> _defaultPhotoDir() async =>
     Directory('${(await getApplicationDocumentsDirectory()).path}/outbox_photos');
 
+/// The handover photo still waiting to upload, or null once it has gone up.
+Future<File?> pendingPhoto(String borrowId) async {
+  final f = File('${(await _defaultPhotoDir()).path}/$borrowId.jpg');
+  return f.existsSync() ? f : null;
+}
+
 /// Saves a handover locally and queues it. The photo is copied to [photoDir]
 /// (app documents by default) because the camera's temp file may be deleted
 /// before the phone is back online. A borrow that already exists is left alone.

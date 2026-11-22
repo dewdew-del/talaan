@@ -5,7 +5,8 @@ import '../auth/auth_repository.dart';
 import '../logo.dart';
 import '../profile/profile_screen.dart';
 import '../widgets/photos.dart';
-import 'scan_screen.dart';
+import 'history_screen.dart';
+import 'on_loan_screen.dart';
 
 /// Admin tabs: On loan, History, Equipment, People (spec §10).
 class AdminHome extends ConsumerStatefulWidget {
@@ -44,7 +45,7 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
       ),
       body: IndexedStack(
         index: _tab,
-        children: const [_ScanOnly(), _Soon('History'), _Soon('Equipment'), _Soon('People')],
+        children: const [OnLoanScreen(), HistoryScreen(), _Soon('Equipment'), _Soon('People')],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
@@ -60,29 +61,7 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
   }
 }
 
-/// Opens the scanner; used by the On loan tab.
-class ScanButton extends StatelessWidget {
-  const ScanButton({super.key});
-
-  @override
-  Widget build(BuildContext context) => FilledButton.icon(
-    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ScanScreen())),
-    icon: const Icon(Icons.qr_code_scanner, size: 18),
-    label: const Text('Scan QR'),
-  );
-}
-
-// shortcut: tab placeholders until Tasks 9-10 build On loan, History, Equipment and People.
-class _ScanOnly extends StatelessWidget {
-  const _ScanOnly();
-
-  @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.all(16),
-    child: Column(children: [ScanButton()]),
-  );
-}
-
+// shortcut: tab placeholders until Task 10 builds Equipment and People.
 class _Soon extends StatelessWidget {
   const _Soon(this.label);
 

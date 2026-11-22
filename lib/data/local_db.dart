@@ -94,6 +94,9 @@ class LocalDb extends _$LocalDb {
   Stream<List<EquipmentRow>> watchEquipment() =>
       (select(equipment)..orderBy([(t) => OrderingTerm.asc(t.name)])).watch();
 
+  Stream<List<ProfileRow>> watchProfiles() =>
+      (select(profiles)..orderBy([(t) => OrderingTerm.asc(t.fullName)])).watch();
+
   /// Out = unreturned item on an open local borrow, or listed by the server's RPC.
   Stream<Set<String>> watchOutItemIds() => customSelect(
     '$_outSql union select equipment_id from out_cache',
@@ -206,3 +209,4 @@ final equipmentProvider = StreamProvider((ref) => ref.watch(localDbProvider).wat
 final outItemIdsProvider = StreamProvider((ref) => ref.watch(localDbProvider).watchOutItemIds());
 final openBorrowsProvider = StreamProvider((ref) => ref.watch(localDbProvider).watchOpenBorrows());
 final allBorrowsProvider = StreamProvider((ref) => ref.watch(localDbProvider).watchAllBorrows());
+final profilesProvider = StreamProvider((ref) => ref.watch(localDbProvider).watchProfiles());
