@@ -86,5 +86,15 @@ begin
   if not found then raise exception 'CHECK FAILED: admin cannot change a profile'; end if;
 end $$;
 
+-- 7. Returning the last item closes the borrow on the server (0005_close_borrow.sql).
+do $$
+begin
+  update borrow_items set returned_at = now()
+  where borrow_id = '00000000-0000-0000-0000-0000000000f1' and equipment_id = '00000000-0000-0000-0000-0000000000e1';
+  if (select status from borrows where id = '00000000-0000-0000-0000-0000000000f1') <> 'closed' then
+    raise exception 'CHECK FAILED: last return did not close the borrow';
+  end if;
+end $$;
+
 select 'ALL CHECKS PASSED' as result;
 rollback;
