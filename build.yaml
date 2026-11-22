@@ -1,0 +1,7 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Supabase rows use snake_case keys; this lets Borrow.fromJson(row) read them directly.
+          use_sql_column_name_as_json_key: true
