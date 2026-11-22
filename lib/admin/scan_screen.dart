@@ -1,0 +1,87 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+
+import '../theme.dart';
+import 'confirm_screen.dart';
+import 'handover_controller.dart';
+
+/// Camera view that reads a borrower's QR and opens Confirm.
+class ScanScreen extends ConsumerStatefulWidget {
+  const ScanScreen({super.key});
+
+  @override
+  ConsumerState<ScanScreen> createState() => _ScanScreenState();
+}
+
+class _ScanScreenState extends ConsumerState<ScanScreen> {
+  final _camera = MobileScannerController(
+    formats: const [BarcodeFormat.qrCode],
+    detectionSpeed: DetectionSpeed.noDuplicates,
+  );
+  bool _busy = false;
+  String? _message;
+
+  @override
+  void dispose() {
+    _camera.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onDetect(BarcodeCapture capture) async {
+    final raw = capture.barcodes.firstOrNull?.rawValue;
+    if (_busy || raw == null) return;
+    _busy = true;
+    final result = await ref.read(handoverControllerProvider).scan(raw);
+    if (!mounted) return;
+    switch (result) {
+      case ScanExpired():
+        setState(() => _message = 'QR expired. Ask the borrower to make a new one.');
+      case ScanInvalid(:final reason):
+        setState(() => _message = reason);
+      case ScanOk():
+        setState(() => _message = null);
+        await _camera.stop();
+        if (!mounted) return;
+        final saved = await Navigator.of(
+          context,
+        ).push<bool>(MaterialPageRoute(builder: (_) => ConfirmScreen(scan: result)));
+        if (!mounted) return;
+        if (saved == true) return Navigator.of(context).pop(true);
+        await _camera.start();
+    }
+    _busy = false;
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.black,
+    appBar: AppBar(
+      backgroundColor: Colors.black,
+      foregroundColor: Colors.white,
+      title: const Text('Scan QR', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+    ),
+    body: Stack(
+      children: [
+        MobileScanner(controller: _camera, onDetect: _onDetect),
+        if (_message != null)
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 32,
+            child: Material(
+              color: TalaanColors.card,
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(
+                  _message!,
+                  style: const TextStyle(color: TalaanColors.late, fontWeight: FontWeight.w500),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}

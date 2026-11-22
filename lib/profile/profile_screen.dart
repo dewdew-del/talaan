@@ -76,6 +76,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final me = ref.read(authRepositoryProvider).profile!;
     final name = me.fullName ?? me.email;
     return Scaffold(
+      appBar: Navigator.of(context).canPop() ? AppBar() : null, // opened from the admin top bar
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -116,7 +117,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
             const SizedBox(height: 24),
             OutlinedButton(
-              onPressed: () => ref.read(authRepositoryProvider).signOut(),
+              onPressed: () {
+                // Leave pushed screens first, so nothing reads the profile after it is gone.
+                Navigator.of(context).popUntil((r) => r.isFirst);
+                ref.read(authRepositoryProvider).signOut();
+              },
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               child: const Text('Sign out'),
             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'admin/admin_home.dart';
 import 'auth/auth_repository.dart';
 import 'auth/pending_screen.dart';
 import 'auth/sign_in_screen.dart';
@@ -30,32 +31,9 @@ class AppRouter extends ConsumerWidget {
                 message: 'Ask an admin if you think this is a mistake.',
               ),
               Gate.borrower => const BorrowerHome(),
-              Gate.admin => const _Home(label: 'Admin'),
+              Gate.admin => const AdminHome(),
             };
           },
         );
   }
-}
-
-// shortcut: placeholder admin home until the admin screens (Tasks 8-10) exist.
-class _Home extends ConsumerWidget {
-  const _Home({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    body: Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('Signed in as $label'),
-          TextButton(
-            onPressed: () => ref.read(authRepositoryProvider).signOut(),
-            child: const Text('Sign out'),
-          ),
-        ],
-      ),
-    ),
-  );
 }
