@@ -28,7 +28,10 @@ class BorrowDetailScreen extends ConsumerWidget {
         .where((x) => x.borrow.id == borrowId)
         .firstOrNull;
     if (b == null) {
-      return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: CircularProgressIndicator()),
+      );
     }
     final equipment = {for (final e in ref.watch(equipmentProvider).value ?? const <EquipmentRow>[]) e.id: e};
     final people = {for (final p in ref.watch(profilesProvider).value ?? const <ProfileRow>[]) p.id: p};

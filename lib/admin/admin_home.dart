@@ -5,8 +5,10 @@ import '../auth/auth_repository.dart';
 import '../logo.dart';
 import '../profile/profile_screen.dart';
 import '../widgets/photos.dart';
+import 'equipment_screen.dart';
 import 'history_screen.dart';
 import 'on_loan_screen.dart';
+import 'people_screen.dart';
 
 /// Admin tabs: On loan, History, Equipment, People (spec §10).
 class AdminHome extends ConsumerStatefulWidget {
@@ -45,7 +47,7 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
       ),
       body: IndexedStack(
         index: _tab,
-        children: const [OnLoanScreen(), HistoryScreen(), _Soon('Equipment'), _Soon('People')],
+        children: const [OnLoanScreen(), HistoryScreen(), EquipmentScreen(), PeopleScreen()],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
@@ -54,19 +56,9 @@ class _AdminHomeState extends ConsumerState<AdminHome> {
           NavigationDestination(icon: Icon(Icons.work_outline), label: 'On loan'),
           NavigationDestination(icon: Icon(Icons.schedule), label: 'History'),
           NavigationDestination(icon: Icon(Icons.photo_camera_outlined), label: 'Equipment'),
-          NavigationDestination(icon: Icon(Icons.people_outline), label: 'People'),
+          NavigationDestination(icon: PeopleNavIcon(), label: 'People'),
         ],
       ),
     );
   }
-}
-
-// shortcut: tab placeholders until Task 10 builds Equipment and People.
-class _Soon extends StatelessWidget {
-  const _Soon(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Center(child: Text(label));
 }
