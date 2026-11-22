@@ -13,6 +13,9 @@ An Android app for the school publication's campus-owned equipment. Borrowers pi
 - Google Cloud project: `talaan-515510`. OAuth consent screen is External, still in **Testing** (publishing needs a privacy policy URL; do it in Task 11). Until then, add each sign-in email as a test user (max 100).
 - Web OAuth client (used by Supabase and as `serverClientId` in the app): `5639497006-3mndnmq18hugh2mtto1iq5aco8krkiae.apps.googleusercontent.com`. Its secret lives only in Dewdew's downloaded JSON and the Supabase dashboard; never commit it.
 - Android OAuth client: package `ph.edu.bisu.talaan`, debug SHA-1 `04:BF:D0:E8:E5:38:C5:08:ED:43:52:2E:BD:CD:B4:B4:96:E3:12:FE`. Add the release SHA-1 before shipping the APK.
+- Run / build: `flutter run --dart-define-from-file=env.json` and `flutter build apk --release --dart-define-from-file=env.json`. `env.json` (git-ignored) holds `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`; copy `env.example.json`.
+- The release APK is still signed with the debug key (so the debug SHA-1 above works). Make a real upload keystore and add its SHA-1 before a public release.
+- `android/gradle.properties` has `kotlin.incremental=false` because the pub cache (C:) and project (D:) are on different drives.
 
 ## Done checklist
 - [ ] Installable build (APK on GitHub Releases)
