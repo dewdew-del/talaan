@@ -22,4 +22,4 @@ An Android app for the school publication's campus-owned equipment. Borrowers pi
 - [ ] README with screenshots
 - [ ] 30-second demo video (short MP4 + full YouTube demo)
 - [ ] "Problem I solved" note
-- [ ] Pushed to GitHub (`dewdew-del`)
+- [x] Pushed to GitHub: https://github.com/dewdew-del/talaan (2026-11-29)
