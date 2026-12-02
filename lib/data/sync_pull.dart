@@ -6,6 +6,7 @@ import 'local_db.dart';
 // shortcut: full pull every time; fine for ~20 items and a few thousand borrows, switch to
 // an updated_at delta if pulls get slow.
 Future<void> pullAll(SupabaseClient c, LocalDb db) async {
+  final uid = c.auth.currentUser?.id;
   final results = await Future.wait([
     _all(c, 'equipment'),
     _all(c, 'borrows'),
@@ -13,6 +14,8 @@ Future<void> pullAll(SupabaseClient c, LocalDb db) async {
     _all(c, 'profiles'),
   ]);
   final outIds = outIdsFrom(await c.rpc('out_equipment_ids'));
+  // Signed out (or someone else signed in) while downloading: these rows are not theirs.
+  if (uid == null || c.auth.currentUser?.id != uid) return;
   await db.applyPull(
     equipment: results[0],
     borrows: results[1],
