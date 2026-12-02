@@ -54,7 +54,7 @@ class HandoverController {
     final rows = await (_db.select(_db.equipment)..where((t) => t.id.isIn(r.itemIds))).get();
     if (borrower == null || rows.length != r.itemIds.length) {
       return ScanInvalid(
-        "This phone doesn't know this borrower or item yet. Connect to sync, then scan again.",
+        "This phone doesn't know this borrower or item yet. Go back, pull down to sync, then scan again.",
       );
     }
     if (borrower.status != 'approved') return ScanInvalid('This account is not approved');

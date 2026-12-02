@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../auth/auth_repository.dart';
 import '../borrow/qr_payload.dart';
 import '../data/local_db.dart';
+import '../data/sync.dart';
 import '../theme.dart';
 import '../widgets/photos.dart';
 import 'qr_screen.dart';
@@ -67,33 +68,44 @@ class _EquipmentGridScreenState extends ConsumerState<EquipmentGridScreen> {
             ),
             const Divider(),
             Expanded(
-              child: items.isEmpty
-                  ? const Center(
-                      child: Text('No equipment yet', style: TextStyle(color: TalaanColors.muted)),
-                    )
-                  : GridView.builder(
-                      padding: const EdgeInsets.all(16),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
-                        childAspectRatio: 1.05,
+              child: RefreshIndicator(
+                onRefresh: () => ref.read(syncProvider).run(),
+                child: items.isEmpty
+                    ? ListView(
+                        children: const [
+                          Padding(
+                            padding: EdgeInsets.only(top: 48),
+                            child: Center(
+                              child: Text('No equipment yet', style: TextStyle(color: TalaanColors.muted)),
+                            ),
+                          ),
+                        ],
+                      )
+                    : GridView.builder(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(16),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 1.05,
+                        ),
+                        itemCount: items.length,
+                        itemBuilder: (_, i) {
+                          final e = items[i];
+                          return _ItemCard(
+                            item: e,
+                            out: out.contains(e.id),
+                            picked: _picked.contains(e.id) && free(e),
+                            onTap: free(e)
+                                ? () => setState(
+                                    () => _picked.contains(e.id) ? _picked.remove(e.id) : _picked.add(e.id),
+                                  )
+                                : null,
+                          );
+                        },
                       ),
-                      itemCount: items.length,
-                      itemBuilder: (_, i) {
-                        final e = items[i];
-                        return _ItemCard(
-                          item: e,
-                          out: out.contains(e.id),
-                          picked: _picked.contains(e.id) && free(e),
-                          onTap: free(e)
-                              ? () => setState(
-                                  () => _picked.contains(e.id) ? _picked.remove(e.id) : _picked.add(e.id),
-                                )
-                              : null,
-                        );
-                      },
-                    ),
+              ),
             ),
             Container(
               color: TalaanColors.card,

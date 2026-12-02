@@ -48,7 +48,16 @@ class _ConfirmScreenState extends ConsumerState<ConfirmScreen> {
   Future<void> _save() async {
     setState(() => _busy = true);
     final admin = ref.read(authRepositoryProvider).profile!;
-    await ref.read(handoverControllerProvider).save(widget.scan.request, _photo!, admin.id);
+    try {
+      await ref.read(handoverControllerProvider).save(widget.scan.request, _photo!, admin.id);
+    } catch (e) {
+      // e.g. phone storage full: say so and let the admin try again.
+      debugPrint('Save failed: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not save. Try again.')));
+      setState(() => _busy = false);
+      return;
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Borrow saved')));
     Navigator.of(context).pop(true);

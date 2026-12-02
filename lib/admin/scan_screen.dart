@@ -32,20 +32,29 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     final raw = capture.barcodes.firstOrNull?.rawValue;
     if (_busy || raw == null) return;
     _busy = true;
-    final result = await ref.read(handoverControllerProvider).scan(raw);
+    final ScanResult result;
+    try {
+      result = await ref.read(handoverControllerProvider).scan(raw);
+    } catch (e) {
+      // Don't leave the scanner dead after an unexpected error.
+      debugPrint('Scan failed: $e');
+      if (mounted) setState(() => _message = 'Could not read that. Try again.');
+      _busy = false;
+      return;
+    }
     if (!mounted) return;
     switch (result) {
       case ScanExpired():
         setState(() => _message = 'QR expired. Ask the borrower to make a new one.');
       case ScanInvalid(:final reason):
         setState(() => _message = reason);
-      case ScanOk():
+      case final ScanOk ok:
         setState(() => _message = null);
         await _camera.stop();
         if (!mounted) return;
         final saved = await Navigator.of(
           context,
-        ).push<bool>(MaterialPageRoute(builder: (_) => ConfirmScreen(scan: result)));
+        ).push<bool>(MaterialPageRoute(builder: (_) => ConfirmScreen(scan: ok)));
         if (!mounted) return;
         if (saved == true) return Navigator.of(context).pop(true);
         await _camera.start();
