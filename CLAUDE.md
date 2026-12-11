@@ -9,7 +9,7 @@ An Android app for the school publication's campus-owned equipment. Borrowers pi
 - Screen mockups: https://claude.ai/artifact/L3iP9e7qRYbzj3XP7DdaFY
 - Stack: Flutter (`D:\flutter`), Riverpod, drift, Supabase, Google sign-in (BISU only)
 - Test on a physical phone, not the emulator.
-- Supabase project: `talaan`, ref `ykcnynhfkjkwnvfsaipq` (ap-southeast-1)
+- Supabase project: `talaan`, ref `ybimbkltexcoyomowkqw` (ap-southeast-1), in the second Supabase account ("Dewdew Org"). The Supabase MCP connector is logged in to the first account, so manage this one in the dashboard. The old `talaan` project (`ykcnynhfkjkwnvfsaipq`, first account) is paused and unused. Google provider is enabled with the Web client ID only (no secret needed for native ID-token sign-in); email provider is off.
 - Google Cloud project: `talaan-515510`. OAuth consent screen is External, still in **Testing** (publishing needs a privacy policy URL; do it in Task 11). Until then, add each sign-in email as a test user (max 100).
 - Web OAuth client (used by Supabase and as `serverClientId` in the app): `5639497006-3mndnmq18hugh2mtto1iq5aco8krkiae.apps.googleusercontent.com`. Its secret lives only in Dewdew's downloaded JSON and the Supabase dashboard; never commit it.
 - Android OAuth client: package `ph.edu.bisu.talaan`, debug SHA-1 `04:BF:D0:E8:E5:38:C5:08:ED:43:52:2E:BD:CD:B4:B4:96:E3:12:FE`. Add the release SHA-1 before shipping the APK.
