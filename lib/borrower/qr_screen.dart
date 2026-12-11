@@ -96,6 +96,7 @@ class _QrScreenState extends State<QrScreen> {
           const SizedBox(height: 16),
           Card(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _row('Event', widget.request.title),
                 const Divider(),

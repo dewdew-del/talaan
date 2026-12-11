@@ -222,10 +222,17 @@ class _ReturnSheetState extends State<_ReturnSheet> {
           segments: const [
             ButtonSegment(value: Condition.ok, label: Text('OK')),
             ButtonSegment(value: Condition.damaged, label: Text('Damaged')),
-            ButtonSegment(value: Condition.missingParts, label: Text('Missing parts')),
+            ButtonSegment(value: Condition.missingParts, label: Text('Missing parts', softWrap: false)),
           ],
           selected: {_c},
           showSelectedIcon: false,
+          style: SegmentedButton.styleFrom(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+            selectedBackgroundColor: TalaanColors.tint,
+            selectedForegroundColor: TalaanColors.tintInk,
+            side: const BorderSide(color: Color(0xFFD1D5DB)),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+          ),
           onSelectionChanged: (s) => setState(() => _c = s.first),
         ),
         const SizedBox(height: 12),

@@ -233,7 +233,8 @@ class _BorrowRow extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  late ? sinceLabel(at, DateTime.now()) : clockTime(at),
+                  // Same wording as the borrow detail: how long past the 24h limit.
+                  late ? '${sinceLabel(at.add(overdueAfter), DateTime.now())} late' : clockTime(at),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: late ? FontWeight.w500 : FontWeight.w400,

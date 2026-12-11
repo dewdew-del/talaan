@@ -142,6 +142,8 @@ class _EquipmentGridScreenState extends ConsumerState<EquipmentGridScreen> {
       itemIds: [for (final e in picked) e.id],
       createdAt: DateTime.now().toUtc(),
     );
+    // Drop the keyboard so it doesn't pop back over the tabs when the user returns.
+    FocusManager.instance.primaryFocus?.unfocus();
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => QrScreen(request: request, itemNames: [for (final e in picked) e.name]),

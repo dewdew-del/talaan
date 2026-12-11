@@ -70,9 +70,17 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 child: _busy
                     ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text(
-                        'Continue with Google',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    : const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // shortcut: a blue "G" letter, not Google's 4-color logo; swap in the official SVG asset if branding matters.
+                          Text(
+                            'G',
+                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF4285F4)),
+                          ),
+                          SizedBox(width: 12),
+                          Text('Continue with Google', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                        ],
                       ),
               ),
               const SizedBox(height: 16),

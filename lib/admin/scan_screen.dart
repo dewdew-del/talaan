@@ -73,6 +73,28 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     body: Stack(
       children: [
         MobileScanner(controller: _camera, onDetect: _onDetect),
+        IgnorePointer(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 240,
+                  height: 240,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.white, width: 3),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  "Point at the borrower's QR",
+                  style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w500),
+                ),
+              ],
+            ),
+          ),
+        ),
         if (_message != null)
           Positioned(
             left: 16,
