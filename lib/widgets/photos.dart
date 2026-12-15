@@ -18,15 +18,15 @@ class EquipmentPhoto extends ConsumerWidget {
     final url = path == null ? null : ref.watch(signedUrlProvider(('equipment-photos', path!))).value;
     final placeholder = Icon(
       Icons.photo_camera_outlined,
-      size: height * 0.42,
-      color: const Color(0xFF98A2B3),
+      size: height.isFinite ? height * 0.32 : 28,
+      color: const Color(0xFFC0C6D0),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: Container(
         width: width,
         height: height,
-        color: const Color(0xFFF3F4F6),
+        color: const Color(0xFFF2F4F7),
         alignment: Alignment.center,
         child: url == null
             ? placeholder

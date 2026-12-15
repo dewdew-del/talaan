@@ -5,6 +5,7 @@ import '../borrow/availability.dart';
 import '../data/local_db.dart';
 import '../data/sync.dart';
 import '../theme.dart';
+import '../widgets/ui.dart';
 import '../widgets/format.dart';
 
 /// The borrower's own borrows, newest first, with each item's state.
@@ -31,12 +32,13 @@ class MyBorrowsScreen extends ConsumerWidget {
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 16),
-              if (borrows.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: 48),
-                  child: Center(
-                    child: Text('Nothing borrowed yet', style: TextStyle(color: TalaanColors.muted)),
-                  ),
+              if (borrows.isEmpty && ref.watch(firstSyncProvider).isLoading)
+                const SkeletonList(rows: 3)
+              else if (borrows.isEmpty)
+                const EmptyState(
+                  icon: Icons.inventory_2_outlined,
+                  title: 'Nothing borrowed yet',
+                  hint: 'Pick gear on the Borrow tab to get a QR.',
                 ),
               for (final b in borrows)
                 Padding(

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/local_db.dart';
+import '../data/sync.dart';
 import '../theme.dart';
+import '../widgets/ui.dart';
 import '../widgets/format.dart';
 import '../widgets/photos.dart';
 import 'borrow_detail_screen.dart';
@@ -53,14 +55,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         const SizedBox(height: 12),
         TextField(
           onChanged: (v) => setState(() => _query = v),
-          decoration: const InputDecoration(
-            hintText: 'Search item, borrower or event',
-            prefixIcon: Icon(Icons.search, size: 20),
-            isDense: true,
-            filled: true,
-            fillColor: TalaanColors.card,
-            border: OutlineInputBorder(),
-          ),
+          decoration: talaanField('Search item, borrower or event', icon: Icons.search),
         ),
         const SizedBox(height: 8),
         Align(
@@ -79,12 +74,15 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        if (rows.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 48),
-            child: Center(
-              child: Text('No borrows found', style: TextStyle(color: TalaanColors.muted)),
-            ),
+        if (rows.isEmpty && ref.watch(firstSyncProvider).isLoading)
+          const SkeletonList()
+        else if (rows.isEmpty)
+          EmptyState(
+            icon: Icons.history,
+            title: _query.isEmpty ? 'No borrows yet' : 'No match for "$_query"',
+            hint: _query.isEmpty
+                ? 'Handovers show up here once you scan a QR.'
+                : 'Try an item, a name or an event.',
           )
         else
           Card(

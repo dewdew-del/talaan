@@ -29,6 +29,11 @@ class TalaanApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(title: 'Talaan', theme: talaanTheme(), home: const AppRouter());
+    return MaterialApp(
+      title: 'Talaan',
+      theme: talaanTheme(),
+      debugShowCheckedModeBanner: false,
+      home: const AppRouter(),
+    );
   }
 }

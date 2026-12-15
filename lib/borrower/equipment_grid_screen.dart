@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -8,6 +9,7 @@ import '../data/local_db.dart';
 import '../data/sync.dart';
 import '../theme.dart';
 import '../widgets/photos.dart';
+import '../widgets/ui.dart';
 import 'qr_screen.dart';
 
 /// Mockup 2: search, 2-column photo grid, event title, Continue.
@@ -48,9 +50,8 @@ class _EquipmentGridScreenState extends ConsumerState<EquipmentGridScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            Container(
-              color: TalaanColors.card,
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -61,23 +62,23 @@ class _EquipmentGridScreenState extends ConsumerState<EquipmentGridScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     onChanged: (v) => setState(() => _query = v),
-                    decoration: _fieldDecoration('Search equipment', icon: Icons.search),
+                    decoration: talaanField('Search equipment', icon: Icons.search),
                   ),
                 ],
               ),
             ),
-            const Divider(),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () => ref.read(syncProvider).run(),
-                child: items.isEmpty
+                child: all.isEmpty && ref.watch(firstSyncProvider).isLoading
+                    ? const SkeletonGrid()
+                    : items.isEmpty
                     ? ListView(
-                        children: const [
-                          Padding(
-                            padding: EdgeInsets.only(top: 48),
-                            child: Center(
-                              child: Text('No equipment yet', style: TextStyle(color: TalaanColors.muted)),
-                            ),
+                        children: [
+                          EmptyState(
+                            icon: Icons.search_off,
+                            title: _query.isEmpty ? 'No equipment yet' : 'No match for "$_query"',
+                            hint: _query.isEmpty ? 'Ask an admin to add the gear.' : null,
                           ),
                         ],
                       )
@@ -88,7 +89,7 @@ class _EquipmentGridScreenState extends ConsumerState<EquipmentGridScreen> {
                           crossAxisCount: 2,
                           mainAxisSpacing: 12,
                           crossAxisSpacing: 12,
-                          childAspectRatio: 1.05,
+                          childAspectRatio: 0.95,
                         ),
                         itemCount: items.length,
                         itemBuilder: (_, i) {
@@ -98,9 +99,12 @@ class _EquipmentGridScreenState extends ConsumerState<EquipmentGridScreen> {
                             out: out.contains(e.id),
                             picked: _picked.contains(e.id) && free(e),
                             onTap: free(e)
-                                ? () => setState(
-                                    () => _picked.contains(e.id) ? _picked.remove(e.id) : _picked.add(e.id),
-                                  )
+                                ? () {
+                                    HapticFeedback.selectionClick();
+                                    setState(
+                                      () => _picked.contains(e.id) ? _picked.remove(e.id) : _picked.add(e.id),
+                                    );
+                                  }
                                 : null,
                           );
                         },
@@ -117,7 +121,7 @@ class _EquipmentGridScreenState extends ConsumerState<EquipmentGridScreen> {
                     onChanged: (_) => setState(() {}),
                     textCapitalization: TextCapitalization.sentences,
                     maxLength: 80,
-                    decoration: _fieldDecoration('Event or purpose').copyWith(counterText: ''),
+                    decoration: talaanField('Event or purpose').copyWith(counterText: ''),
                   ),
                   const SizedBox(height: 10),
                   FilledButton(
@@ -152,23 +156,6 @@ class _EquipmentGridScreenState extends ConsumerState<EquipmentGridScreen> {
   }
 }
 
-InputDecoration _fieldDecoration(String hint, {IconData? icon}) => InputDecoration(
-  hintText: hint,
-  prefixIcon: icon == null ? null : Icon(icon, color: TalaanColors.muted, size: 20),
-  isDense: true,
-  filled: true,
-  fillColor: TalaanColors.card,
-  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-  border: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(6),
-    borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
-  ),
-  enabledBorder: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(6),
-    borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
-  ),
-);
-
 class _ItemCard extends StatelessWidget {
   const _ItemCard({required this.item, required this.out, required this.picked, this.onTap});
 
@@ -180,68 +167,75 @@ class _ItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (tag, dot) = item.status == 'repair'
-        ? ('In repair', const Color(0xFF98A2B3))
+        ? ('In repair', TalaanColors.faint)
         : out
-        ? ('Out', const Color(0xFF98A2B3))
+        ? ('Out', TalaanColors.faint)
         : ('Available', const Color(0xFF12B76A));
     return Semantics(
       button: true,
       selected: picked,
       enabled: onTap != null,
       child: Opacity(
-        opacity: onTap == null ? 0.5 : 1,
-        child: Material(
-          color: TalaanColors.card,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-            side: picked
-                ? const BorderSide(color: TalaanColors.blue, width: 2)
-                : const BorderSide(color: TalaanColors.border),
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Stack(
+        opacity: onTap == null ? 0.45 : 1,
+        child: Pressable(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: picked ? TalaanColors.tint : TalaanColors.card,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: picked ? TalaanColors.blue : Colors.transparent, width: 2),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Stack(
                     children: [
-                      EquipmentPhoto(path: item.photoPath, width: double.infinity),
-                      if (picked)
-                        const Positioned(
-                          top: 6,
-                          right: 6,
-                          child: CircleAvatar(
+                      EquipmentPhoto(
+                        path: item.photoPath,
+                        width: double.infinity,
+                        height: double.infinity,
+                        radius: 10,
+                      ),
+                      Positioned(
+                        top: 6,
+                        right: 6,
+                        child: AnimatedScale(
+                          scale: picked ? 1 : 0,
+                          duration: const Duration(milliseconds: 180),
+                          curve: Curves.easeOutBack,
+                          child: const CircleAvatar(
                             radius: 11,
                             backgroundColor: TalaanColors.blue,
                             child: Icon(Icons.check, size: 14, color: Colors.white),
                           ),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    item.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
                       ),
-                      const SizedBox(width: 6),
-                      Text(tag, style: const TextStyle(fontSize: 12, color: TalaanColors.muted)),
                     ],
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  item.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(tag, style: const TextStyle(fontSize: 12, color: TalaanColors.muted)),
+                  ],
+                ),
+              ],
             ),
           ),
         ),

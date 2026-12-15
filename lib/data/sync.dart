@@ -26,8 +26,12 @@ class Sync {
   StreamSubscription<List<ConnectivityResult>>? _sub;
   late final Future<void> Function() run = serial(_once);
 
+  /// Completes after the first push+pull (even if it failed offline), so screens can
+  /// show skeletons instead of an empty list while a new phone downloads its data.
+  late final Future<void> firstRun;
+
   void start() {
-    run();
+    firstRun = run();
     _sub = Connectivity().onConnectivityChanged.listen((r) {
       if (!r.contains(ConnectivityResult.none)) run();
     });
@@ -52,3 +56,6 @@ final syncProvider = Provider.autoDispose<Sync>((ref) {
   ref.onDispose(s.dispose);
   return s;
 });
+
+/// Loading while the first sync after sign-in is still running.
+final firstSyncProvider = FutureProvider.autoDispose<void>((ref) => ref.watch(syncProvider).firstRun);

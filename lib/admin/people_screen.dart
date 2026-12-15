@@ -6,6 +6,7 @@ import '../auth/auth_repository.dart';
 import '../data/local_db.dart';
 import '../data/sync.dart';
 import '../theme.dart';
+import '../widgets/ui.dart';
 import '../widgets/online.dart';
 import '../widgets/photos.dart';
 
@@ -37,6 +38,9 @@ class PeopleScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final all = ref.watch(profilesProvider).value ?? const <ProfileRow>[];
+    if (all.isEmpty && ref.watch(firstSyncProvider).isLoading) {
+      return const Padding(padding: EdgeInsets.fromLTRB(16, 72, 16, 16), child: SkeletonList());
+    }
     final meId = ref.read(authRepositoryProvider).profile?.id;
     List<ProfileRow> by(String status) => all.where((p) => p.status == status).toList();
 

@@ -24,7 +24,11 @@ class AppRouter extends ConsumerWidget {
     return ref
         .watch(gateProvider)
         .when(
-          loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+          loading: () => const Scaffold(
+            body: Center(
+              child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5)),
+            ),
+          ),
           error: (_, _) => const SignInScreen(error: 'Something went wrong. Try again.'),
           data: (gate) {
             // Approved users keep a local copy in sync.

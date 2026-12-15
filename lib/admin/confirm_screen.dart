@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import '../auth/auth_repository.dart';
 import '../theme.dart';
 import '../widgets/photos.dart';
+import '../widgets/ui.dart';
 import 'handover_controller.dart';
 
 /// Mockup 5: check borrower, event and items; Take photo; Retake or Save.
@@ -54,12 +55,12 @@ class _ConfirmScreenState extends ConsumerState<ConfirmScreen> {
       // e.g. phone storage full: say so and let the admin try again.
       debugPrint('Save failed: $e');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not save. Try again.')));
+      toast(context, 'Could not save. Try again.', error: true);
       setState(() => _busy = false);
       return;
     }
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Borrow saved')));
+    toast(context, 'Borrow saved');
     Navigator.of(context).pop(true);
   }
 

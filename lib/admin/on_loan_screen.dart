@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../borrow/availability.dart';
@@ -7,6 +8,7 @@ import '../data/sync.dart';
 import '../theme.dart';
 import '../widgets/format.dart';
 import '../widgets/photos.dart';
+import '../widgets/ui.dart';
 import 'borrow_detail_screen.dart';
 import 'scan_screen.dart';
 
@@ -97,61 +99,82 @@ class _OnLoanScreenState extends ConsumerState<OnLoanScreen> {
           const SizedBox(height: 16),
           const ScanButton(),
           const SizedBox(height: 16),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          Card(
             child: Row(
               children: [
                 _chip('Out', s.out, _Filter.out),
-                _chip('Late', s.late, _Filter.late),
+                _chip('Late', s.late, _Filter.late, alert: s.late > 0),
                 _chip('In', s.inCount, _Filter.inStock),
                 _chip('Repair', s.repair, _Filter.repair),
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          ...switch (_filter) {
-            _Filter.out => [
-              if (s.overdue.isNotEmpty) borrows('Overdue', s.overdue, late: true),
-              borrows('Out', s.current, late: false),
-            ],
-            _Filter.late => [borrows('Overdue', s.overdue, late: true)],
-            _Filter.inStock => [_EquipmentList(title: 'In', items: s.inItems)],
-            _Filter.repair => [_EquipmentList(title: 'Repair', items: s.repairItems)],
-          },
+          const SizedBox(height: 20),
+          if (equipment.isEmpty && ref.watch(firstSyncProvider).isLoading)
+            const SkeletonList(rows: 3)
+          else
+            ...switch (_filter) {
+              _Filter.out => [
+                if (s.overdue.isNotEmpty) borrows('Overdue', s.overdue, late: true),
+                borrows('Out', s.current, late: false),
+              ],
+              _Filter.late => [borrows('Overdue', s.overdue, late: true)],
+              _Filter.inStock => [_EquipmentList(title: 'In', items: s.inItems)],
+              _Filter.repair => [_EquipmentList(title: 'Repair', items: s.repairItems)],
+            },
         ],
       ),
     );
   }
 
-  Widget _chip(String label, int n, _Filter f) {
+  /// One cell of the stat strip: a number over its label. Tapping filters the list;
+  /// the selected cell turns blue with a short underline.
+  Widget _chip(String label, int n, _Filter f, {bool alert = false}) {
     final sel = _filter == f;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
+    final color = sel ? TalaanColors.blue : (alert ? TalaanColors.late : TalaanColors.text);
+    return Expanded(
       child: Semantics(
         selected: sel,
         button: true,
-        child: OutlinedButton(
-          onPressed: () => setState(() => _filter = f),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(0, 36),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            backgroundColor: sel ? TalaanColors.tint : TalaanColors.card,
-            side: BorderSide(color: sel ? TalaanColors.blue : const Color(0xFFD1D5DB), width: sel ? 1.5 : 1),
-          ),
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: '$label ',
-                  style: const TextStyle(color: TalaanColors.muted, fontWeight: FontWeight.w400),
-                ),
-                TextSpan(
-                  text: '$n',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ],
+        label: '$label $n',
+        child: InkWell(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _filter = f);
+          },
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
+            child: ExcludeSemantics(
+              child: Column(
+                children: [
+                  AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 180),
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: color,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                    child: Text('$n'),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    label,
+                    style: TextStyle(fontSize: 12, color: sel ? TalaanColors.blue : TalaanColors.muted),
+                  ),
+                  const SizedBox(height: 8),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: sel ? 20 : 0,
+                    height: 2,
+                    decoration: BoxDecoration(
+                      color: TalaanColors.blue,
+                      borderRadius: BorderRadius.circular(1),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            style: const TextStyle(fontSize: 14, fontFeatures: [FontFeature.tabularFigures()]),
           ),
         ),
       ),
@@ -166,26 +189,44 @@ class _Section extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Card(
+  // Section label sits above a plain white list, iOS-settings style.
+  Widget build(BuildContext context) => FadeIn(
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-            child: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-          ),
-          if (children.isEmpty)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(14, 4, 14, 14),
-              child: Text('Nothing here', style: TextStyle(fontSize: 13, color: TalaanColors.muted)),
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            child: Text(
+              title,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: TalaanColors.muted),
             ),
-          ...children,
+          ),
+          Card(
+            child: children.isEmpty
+                ? EmptyState(icon: Icons.inventory_2_outlined, title: _emptyTitle(title))
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < children.length; i++) ...[
+                        if (i > 0) const Divider(indent: 66),
+                        children[i],
+                      ],
+                    ],
+                  ),
+          ),
         ],
       ),
     ),
   );
+
+  static String _emptyTitle(String title) => switch (title) {
+    'Out' => 'No gear out right now',
+    'Overdue' => 'Nothing is late',
+    'Repair' => 'Nothing in repair',
+    _ => 'Nothing here',
+  };
 }
 
 class _BorrowRow extends StatelessWidget {
@@ -204,48 +245,43 @@ class _BorrowRow extends StatelessWidget {
         if (i.returnedAt == null) names[i.equipmentId] ?? 'Unknown item',
     ].join(', ');
     final at = borrow.borrow.handedOverAt;
-    return Column(
-      children: [
-        const Divider(),
-        InkWell(
-          onTap: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (_) => BorrowDetailScreen(borrowId: borrow.borrow.id))),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: Row(
-              children: [
-                PersonAvatar(name: who, avatarPath: person?.avatarPath),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(who, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
-                      Text(
-                        what,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13, color: TalaanColors.muted),
-                      ),
-                    ],
+    return InkWell(
+      onTap: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => BorrowDetailScreen(borrowId: borrow.borrow.id))),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            PersonAvatar(name: who, avatarPath: person?.avatarPath),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(who, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                  Text(
+                    what,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, color: TalaanColors.muted),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  // Same wording as the borrow detail: how long past the 24h limit.
-                  late ? '${sinceLabel(at.add(overdueAfter), DateTime.now())} late' : clockTime(at),
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: late ? FontWeight.w500 : FontWeight.w400,
-                    color: late ? TalaanColors.late : TalaanColors.muted,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+            const SizedBox(width: 8),
+            Text(
+              // Same wording as the borrow detail: how long past the 24h limit.
+              late ? '${sinceLabel(at.add(overdueAfter), DateTime.now())} late' : clockTime(at),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: late ? FontWeight.w500 : FontWeight.w400,
+                color: late ? TalaanColors.late : TalaanColors.muted,
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -260,10 +296,9 @@ class _EquipmentList extends StatelessWidget {
   Widget build(BuildContext context) => _Section(
     title: title,
     children: [
-      for (final e in items) ...[
-        const Divider(),
+      for (final e in items)
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           child: Row(
             children: [
               EquipmentPhoto(path: e.photoPath, width: 40, height: 40),
@@ -272,7 +307,6 @@ class _EquipmentList extends StatelessWidget {
             ],
           ),
         ),
-      ],
     ],
   );
 }

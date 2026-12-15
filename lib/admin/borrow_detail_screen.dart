@@ -11,6 +11,7 @@ import '../data/storage_urls.dart';
 import '../data/sync.dart';
 import '../theme.dart';
 import '../widgets/format.dart';
+import '../widgets/ui.dart';
 import '../widgets/photos.dart';
 
 // autoDispose: re-checked each time the screen opens, since the file is deleted after upload.
@@ -30,7 +31,7 @@ class BorrowDetailScreen extends ConsumerWidget {
     if (b == null) {
       return Scaffold(
         appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const Padding(padding: EdgeInsets.all(16), child: SkeletonList(rows: 2)),
       );
     }
     final equipment = {for (final e in ref.watch(equipmentProvider).value ?? const <EquipmentRow>[]) e.id: e};
@@ -158,6 +159,7 @@ class BorrowDetailScreen extends ConsumerWidget {
       result.$2,
       by: admin.id,
     );
+    if (context.mounted) toast(context, 'Marked returned');
     ref.read(syncProvider).run();
   }
 }
@@ -238,7 +240,7 @@ class _ReturnSheetState extends State<_ReturnSheet> {
         const SizedBox(height: 12),
         TextField(
           controller: _note,
-          decoration: const InputDecoration(hintText: 'Note (optional)', border: OutlineInputBorder()),
+          decoration: const InputDecoration(hintText: 'Note (optional)'),
         ),
         const SizedBox(height: 16),
         FilledButton(

@@ -10,6 +10,7 @@ import '../data/local_db.dart';
 import '../data/storage_urls.dart';
 import '../data/sync.dart';
 import '../theme.dart';
+import '../widgets/ui.dart';
 import '../widgets/online.dart';
 import '../widgets/photos.dart';
 
@@ -44,12 +45,13 @@ class EquipmentScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 16),
-          if (items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 48),
-              child: Center(
-                child: Text('No equipment yet', style: TextStyle(color: TalaanColors.muted)),
-              ),
+          if (items.isEmpty && ref.watch(firstSyncProvider).isLoading)
+            const SkeletonList(rows: 5)
+          else if (items.isEmpty)
+            const EmptyState(
+              icon: Icons.photo_camera_outlined,
+              title: 'No equipment yet',
+              hint: 'Tap Add to list the first camera.',
             )
           else
             Card(
@@ -154,7 +156,6 @@ class _EquipmentFormScreenState extends ConsumerState<EquipmentFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final border = OutlineInputBorder(borderRadius: BorderRadius.circular(6));
     return Scaffold(
       appBar: AppBar(title: Text(widget.item == null ? 'Add equipment' : 'Edit equipment')),
       body: ListView(
@@ -179,14 +180,14 @@ class _EquipmentFormScreenState extends ConsumerState<EquipmentFormScreen> {
           TextField(
             controller: _name,
             textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(labelText: 'Name', border: border),
+            decoration: talaanField('Name'),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _category,
             textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(labelText: 'Category (optional)', border: border),
+            decoration: talaanField('Category (optional)'),
           ),
           const SizedBox(height: 16),
           SegmentedButton<String>(

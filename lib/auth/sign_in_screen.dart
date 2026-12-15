@@ -76,10 +76,17 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                           // shortcut: a blue "G" letter, not Google's 4-color logo; swap in the official SVG asset if branding matters.
                           Text(
                             'G',
-                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF4285F4)),
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF4285F4),
+                            ),
                           ),
                           SizedBox(width: 12),
-                          Text('Continue with Google', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                          Text(
+                            'Continue with Google',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                          ),
                         ],
                       ),
               ),
